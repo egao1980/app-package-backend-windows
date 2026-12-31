@@ -83,10 +83,19 @@ An existing package is the protocol's `package-exists`. When you replace a folde
 
 | From | Files |
 |------|-------|
-| A `:gui` entry point | the packaged copy of its executable gets the GUI subsystem, so Windows opens no console for it; the source file is not changed. Two entry points on one executable share this: one `:gui` makes the file GUI |
+| A `:gui` entry point | nothing when `cl-repo bundle --gui` built its executable: it is packaged as it is. [An executable from elsewhere](#gui-programs) gets the GUI subsystem |
 | The icon set | `<name>.ico` with 16 24 32 48 64 128 256, up to the largest source |
 | Services of `:system` scope | `services.json` |
 | The desktop entry, the services, `:powershell` hooks | `install.ps1` and `uninstall.ps1`, each only when it has something to do |
+
+### GUI programs
+
+Windows opens no console window for an executable of the GUI subsystem. Build one with `cl-repo` 0.57.0 or later, `cl-repo bundle --gui` or `(bundle-application "hello" :gui t)`. The backend reads `bundle.sexp` beside it:
+
+- a GUI program is packaged unchanged;
+- a console program for a `:gui` entry point is the problem `:console-bundle`. Build it again with `--gui`: that also gives the program standard streams it can write to without a console.
+
+An executable without a `bundle.sexp`, from another tool or an older `cl-repo`, has the subsystem field changed in its packaged copy. The source file is not changed. Two entry points on one executable share this: one `:gui` makes the file GUI.
 
 ### The scripts
 
@@ -125,7 +134,7 @@ To look at a file or test it without unpacking a package:
 
 ## Problems and capabilities
 
-`validate-application` and `build-package` signal the protocol's `invalid-application`. Besides the protocol's own problems it can hold `:not-a-pe-executable`: the file of an entry point is not a Windows executable. Staging, the scripts and the service functions signal the same error when there is no executable to run, for example for a service that names an unknown entry point.
+`validate-application` and `build-package` signal the protocol's `invalid-application`. Besides the protocol's own problems it can hold `:not-a-pe-executable`: the file of an entry point is not a Windows executable; and `:console-bundle`: a `:gui` entry point runs a program that `cl-repo bundle` built without `--gui`. Staging, the scripts and the service functions signal the same error when there is no executable to run, for example for a service that names an unknown entry point.
 
 What the backend cannot express gives a warning and is left out: commands on the PATH, file associations (Windows associates by file extension, the description has MIME types), services of `:user` scope, a service's working directory and log file, OS requirements, and signing.
 

@@ -113,6 +113,19 @@
       (ok (not (search "CurrentVersion\\Run" install)))
       (ok (not (search "hello.ico" install)) "no icon without an icon set"))))
 
+(deftest autostart-in-a-new-user-profile
+  (with-fixture (dir temp-dir)
+    (let* ((install (install-script (full-application dir) (amd64)))
+           (made (search "New-Item -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Force"
+                         install)))
+      (ok made "the Run key is made: a new profile may not have it")
+      (ok (search "if (-not (Test-Path -LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'))"
+                  install :end2 made)
+          "only when it is missing: -Force empties a key that exists")
+      (ok (search "Set-ItemProperty -LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'"
+                  install :start2 made)
+          "before the value is written"))))
+
 (deftest a-url-scheme-is-a-registry-key-name
   ;; uninstall.ps1 removes HKCU\Software\Classes\<scheme>: an empty scheme or
   ;; one with a backslash would name a key that is not the application's.

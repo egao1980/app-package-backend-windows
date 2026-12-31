@@ -1,9 +1,9 @@
 (defsystem "app-package-backend-windows"
-  :version "0.1.0"
+  :version "0.2.0"
   :description "app-package-protocol backend: Windows portable folder or zip with .ico, install scripts and service definitions"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "app-package-protocol" "0.1.0")
+  :depends-on ((:version "app-package-protocol" "0.2.0")
                (:version "compression-protocol" "0.17.0")
                (:version "image-protocol" "0.5.0")
                (:version "json-protocol" "0.22.0"))

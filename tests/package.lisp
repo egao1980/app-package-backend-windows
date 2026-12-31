@@ -70,6 +70,15 @@ an optional header (PE32+) whose subsystem field (offset 68) is SUBSYSTEM."
   (write-file directory "www/index.html" "<h1>hello</h1>")
   directory)
 
+(defun manifest-text (application-type)
+  "The bundle.sexp that cl-repo bundle writes for make-dist's dist/."
+  (with-standard-io-syntax
+      (prin1-to-string
+       `(:bundle-format 1 :name "hello" :system "hello" :version "1.2.3"
+         :executable "hello.exe" :application-type ,application-type
+         :os "windows" :arch "amd64" :lisp (:type "SBCL" :version "2.6.11")
+         :libraries ("libfoo.dll") :helpers nil :data nil :licenses nil))))
+
 (defun simple-application (directory &rest overrides)
   "One console entry point."
   (make-dist directory)

@@ -59,6 +59,41 @@
                 (tree-entry tree "hello-1.2.3-windows-amd64/hello.exe"))))
           "a console entry point stays a console program"))))
 
+(deftest a-program-made-by-cl-repo-bundle
+  (with-fixture (dir temp-dir)
+    (flet ((app (kind bundled)
+             (prog1 (simple-application
+                     dir :entry-points (list (make-entry-point :name "hello"
+                                                               :executable "hello"
+                                                               :kind kind)))
+               ;; What cl-repo bundle writes: a program of that kind, and the manifest.
+               (write-file dir "dist/hello.exe" (pe (ecase bundled (:gui 2) (:console 3))))
+               (write-file dir "dist/bundle.sexp" (manifest-text bundled))))
+           (staged (app)
+             (tree-entry-octets
+              (tree-entry (stage-application app (amd64))
+                          "hello-1.2.3-windows-amd64/hello.exe")))
+           (source ()
+             (file-octets (merge-pathnames "dist/hello.exe" dir))))
+      (let ((app (app :gui :gui)))
+        (ok (null (application-problems app (amd64))))
+        (ok (eq :gui (pe-subsystem (staged app))))
+        (ok (equalp (source) (staged app)) "packaged as it is"))
+      (let ((app (app :console :console)))
+        (ok (null (application-problems app (amd64))))
+        (ok (equalp (source) (staged app))))
+      (let* ((app (app :gui :console))
+             (problems (application-problems app (amd64))))
+        (ok (equal '(:console-bundle) (mapcar #'problem-kind problems))
+            "a console program for a GUI entry point is refused")
+        (ok (eq (application-primary-entry-point app)
+                (problem-subject (first problems))))
+        (ok (search "--gui" (problem-message (first problems)))
+            "the message says how to build it")
+        (ok (signals (validate-application app (amd64)) 'invalid-application))
+        (ok (equalp (source) (staged app))
+            "who goes on all the same gets the program as it was built")))))
+
 (defun members (archive)
   (mapcar #'compression-protocol:archive-entry-name
           (compression-protocol:archive-entries archive)))

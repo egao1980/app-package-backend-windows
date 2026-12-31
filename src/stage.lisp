@@ -4,10 +4,14 @@
 
 (defun stage-gui-executables (tree application backend)
   "Give the staged executable of each :gui entry point the GUI subsystem, so that
-Windows opens no console for it. A file that is not a PE image is left alone: it
-is one of APPLICATION-PROBLEMS, and who gets here chose to go on."
+Windows opens no console for it. Only an executable that no bundle.sexp describes
+needs that: made by another tool, or by a cl-repo before 0.57.0. A program of
+`cl-repo bundle` is staged as it was built, and is one of APPLICATION-PROBLEMS when
+it is a console program, as is a file that is not a PE image: who gets here chose to
+go on."
   (dolist (entry-point (application-entry-points application))
-    (when (eq (entry-point-kind entry-point) :gui)
+    (when (and (eq (entry-point-kind entry-point) :gui)
+               (not (entry-point-bundle entry-point application backend)))
       (let* ((entry (staged-executable tree entry-point application backend))
              (octets (and entry (tree-entry-octets entry))))
         (unless (member (and octets (pe-subsystem octets)) '(nil :gui))
