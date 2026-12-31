@@ -10,3 +10,67 @@ on:
 jobs:
   test:
     uses: egao1980/cl-repository/.github/workflows/test-system.yml@main
+
+  # The package on a real Windows: expanded, its GUI executable run, installed
+  # and removed with its own scripts under Windows PowerShell 5.1 and
+  # PowerShell 7, the registered services compared with services.json.
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    env:
+      SAMPLE_PROGRAM: dist/sample-program/apkg-sample.exe
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: egao1980/cl-repository/.github/actions/setup-lisp@main
+
+      - uses: egao1980/cl-repository/.github/actions/ci@main
+        with:
+          phase: install
+
+      - name: save the sample program
+        uses: egao1980/cl-repository/.github/actions/ci@main
+        with:
+          phase: run
+          command: sbcl --non-interactive --no-userinit --load scripts/sample-program.lisp dist/sample-program/apkg-sample.exe
+
+      - name: build the sample package
+        uses: egao1980/cl-repository/.github/actions/ci@main
+        with:
+          phase: run
+          command: sbcl --non-interactive --no-userinit --load scripts/sample-package.lisp
+
+      - name: expand, check the subsystem, run
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $Target = Join-Path $env:RUNNER_TEMP 'apkg'
+          Expand-Archive dist/sample/apkg-sample-1.0.0-windows-amd64.zip $Target
+          $Folder = Join-Path $Target 'apkg-sample-1.0.0-windows-amd64'
+          Get-ChildItem -Recurse $Folder | ForEach-Object { $_.FullName.Substring($Folder.Length) }
+          function Get-Subsystem($Path) {
+            $Bytes = [IO.File]::ReadAllBytes($Path)
+            $Header = [BitConverter]::ToInt32($Bytes, 0x3C)
+            [BitConverter]::ToUInt16($Bytes, $Header + 24 + 68)
+          }
+          $Source = Get-Subsystem (Resolve-Path $env:SAMPLE_PROGRAM)
+          $Staged = Get-Subsystem (Join-Path $Folder 'apkg-sample.exe')
+          "subsystem: saved by SBCL $Source, in the package $Staged"
+          if ($Source -ne 3 -or $Staged -ne 2) { throw 'expected console (3) as saved and GUI (2) in the package' }
+          $Out = Join-Path $env:RUNNER_TEMP 'apkg-out.txt'
+          $Process = Start-Process -FilePath (Join-Path $Folder 'apkg-sample.exe') -ArgumentList $Out, 'hello' -Wait -PassThru
+          "exit code $($Process.ExitCode)"
+          Get-Content $Out
+          if ($Process.ExitCode -ne 0 -or -not ((Get-Content $Out) -like 'apkg-sample started:*hello')) { throw 'the packaged program did not run' }
+          "FOLDER=$Folder" >> $env:GITHUB_ENV
+
+      - name: install and remove under Windows PowerShell 5.1
+        shell: pwsh
+        run: ./scripts/check-windows.ps1 -Folder $env:FOLDER -Shell powershell
+
+      - name: install and remove under PowerShell 7
+        shell: pwsh
+        run: ./scripts/check-windows.ps1 -Folder $env:FOLDER -Shell pwsh
