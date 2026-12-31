@@ -106,6 +106,15 @@ empty scheme or one with a backslash would name a key that is not ours."
              collect (problem :not-a-pe-executable entry-point
                               (format nil "~A is not a Windows executable (a PE image)"
                                       (tree-entry-path entry))))
+     (loop for entry-point in (application-entry-points application)
+           for bundle = (and (eq :gui (entry-point-kind entry-point))
+                             (entry-point-bundle entry-point application backend))
+           when (and bundle (eq :console (getf bundle :application-type)))
+             collect (problem :console-bundle entry-point
+                              (format nil "~A is a console program; build it with ~
+                                           `cl-repo bundle --gui` (bundle-application ~
+                                           with :gui t)"
+                                      (getf bundle :executable))))
      (loop for scheme in (bad-url-schemes application)
            collect (problem :bad-url-scheme (application-desktop-entry application)
                             (format nil "~S is not a URL scheme name" scheme))))))
