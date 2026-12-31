@@ -11,3 +11,7 @@ cl-repo.lock
 .DS_Store
 bin/
 dist/
+
+# team-solve ledger (task.md is the committed part)
+.team-solve/*
+!.team-solve/task.md
