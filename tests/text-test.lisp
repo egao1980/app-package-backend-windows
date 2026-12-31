@@ -112,3 +112,21 @@
       (ok (not (search "New-Service" install)) "no service part without services")
       (ok (not (search "CurrentVersion\\Run" install)))
       (ok (not (search "hello.ico" install)) "no icon without an icon set"))))
+
+(deftest a-url-scheme-is-a-registry-key-name
+  ;; uninstall.ps1 removes HKCU\Software\Classes\<scheme>: an empty scheme or
+  ;; one with a backslash would name a key that is not the application's.
+  (with-fixture (dir temp-dir)
+    (dolist (scheme '("" "a\\b" "1x" "he llo" "*"))
+      (let ((app (simple-application
+                  dir :desktop-entry (make-desktop-entry
+                                      :url-schemes (list scheme)))))
+        (ok (equal '(:bad-url-scheme)
+                   (mapcar #'problem-kind (application-problems app (amd64))))
+            (format nil "~S is a problem" scheme))
+        (ok (signals (install-script app (amd64)) 'invalid-application))
+        (ok (signals (uninstall-script app (amd64)) 'invalid-application))))
+    (let ((app (simple-application
+                dir :desktop-entry (make-desktop-entry
+                                    :url-schemes '("x-hello+v1.2")))))
+      (ok (null (application-problems app (amd64)))))))

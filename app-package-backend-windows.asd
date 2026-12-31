@@ -9,7 +9,13 @@
                (:version "json-protocol" "0.22.0"))
   :pathname "src"
   :serial t
-  :components ((:file "package"))
+  :components ((:file "package")
+               (:file "pe")
+               (:file "backend")
+               (:file "services")
+               (:file "scripts")
+               (:file "stage")
+               (:file "build"))
   :in-order-to ((test-op (test-op "app-package-backend-windows/tests"))))
 
 (defsystem "app-package-backend-windows/tests"
