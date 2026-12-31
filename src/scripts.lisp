@@ -71,10 +71,13 @@ if (Test-Path -LiteralPath $Key) { Remove-Item -LiteralPath $Key -Recurse -Force
                   key))))
 
 (defun autostart-part (application program arguments)
-  (let ((value (format nil "-LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name ~A"
-                       (ps (application-name application)))))
-    (cons (format nil "Set-ItemProperty ~A -Value (Format-CommandLine ~A ~A)~%"
-                  value program arguments)
+  (let* ((key "'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'")
+         (value (format nil "-LiteralPath ~A -Name ~A"
+                        key (ps (application-name application)))))
+    ;; A new user profile may have no Run key. New-Item -Force empties one that exists.
+    (cons (format nil "if (-not (Test-Path -LiteralPath ~A)) { New-Item -Path ~:*~A -Force | Out-Null }~%~
+                       Set-ItemProperty ~A -Value (Format-CommandLine ~A ~A)~%"
+                  key value program arguments)
           (format nil "Remove-ItemProperty ~A -ErrorAction SilentlyContinue~%"
                   value))))
 
